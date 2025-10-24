@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="d-flex mb-2">
+  <div class="btn-group me-2" role="group">
+    <button id="toggleLeft" class="btn btn-sm btn-outline-primary">Toggle List</button>
+    <button id="toggleCenter" class="btn btn-sm btn-outline-primary">Toggle Center</button>
+    <button id="toggleRight" class="btn btn-sm btn-outline-primary">Toggle Student</button>
+  </div>
+  <label class="form-label ms-3">Left / Center / Right ratio:</label>
+  <input id="ratioRange" type="range" min="10" max="80" value="30" class="form-range w-25 ms-2">
+</div>
+
+<div id="layout" class="d-flex" style="height:70vh; gap:1rem;">
+  <div id="leftPane" class="border" style="width:30%; overflow:auto;">
+    <h5 class="p-2">Records</h5>
+    <ul class="list-group list-group-flush">
+      {% for r in records %}
+        <li class="list-group-item list-group-item-action record-item" data-pk="{{ r.pk }}">
+          <strong>{% if r.title %}{{ r.title }}{% else %}{{ r.pk }}{% endif %}</strong>
+          <div class="small text-muted">{{ r.created_at }} - {{ r.status }}</div>
+        </li>
+      {% empty %}
+        <li class="list-group-item">No records</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div id="centerPane" class="border flex-grow-1" style="overflow:auto;">
+    <div id="centerContent" class="p-3">
+      <h4>Records Overview</h4>
+      <p>Select a record on the left to view details.</p>
+      <ul>
+        {% for r in records %}
+          <li><a href="{% url 'records:detail' r.pk %}">{{ r.title or r.pk }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div id="rightPane" class="border" style="width:25%; overflow:auto;">
+    <div class="p-3">
+      <h5>Student Health</h5>
+      <p>Selected student's quick status will appear here.</p>
+      <div id="studentInfo"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Toggle visibility
+function toggle(id){
+  const el = document.getElementById(id);
+  el.style.display = (el.style.display === 'none') ? '' : 'none';
+}
+document.getElementById('toggleLeft').addEventListener('click', ()=>toggle('leftPane'));
+document.getElementById('toggleCenter').addEventListener('click', ()=>toggle('centerPane'));
+document.getElementById('toggleRight').addEventListener('click', ()=>toggle('rightPane'));
+
+// Ratio adjuster: left width is range value, right is fixed 25% by default, center grows
+const ratioRange = document.getElementById('ratioRange');
+ratioRange.addEventListener('input', (e)=>{
+  const left = document.getElementById('leftPane');
+  const right = document.getElementById('rightPane');
+  const val = Number(e.target.value);
+  left.style.width = val + '%';
+  // center is remaining after right
+  const rightPct = parseFloat(getComputedStyle(right).width) / document.getElementById('layout').clientWidth * 100;
+  // no need to explicitly set center; flex-grow handles it
+});
+
+// Click record item to load via AJAX
+document.querySelectorAll('.record-item').forEach(item=>{
+  item.addEventListener('click', async ()=>{
+    const pk = item.dataset.pk;
+    const resp = await fetch(`/record/api/record/${pk}/`.replace('/record/api/record/','/api/record/'));
+    if(!resp.ok) return alert('Failed to load');
+    const data = await resp.json();
+    const center = document.getElementById('centerContent');
+    center.innerHTML = `
+      <h3>${data.title || data.id}</h3>
+      <div class="small text-muted">${data.created_at} - ${data.status}</div>
+      <h5 class="mt-3">Transcription</h5>
+      <pre>${data.transcription_text}</pre>
+      <h5>SOAP</h5>
+      <h6>S</h6><pre>${data.soap_s}</pre>
+      <h6>O</h6><pre>${data.soap_o}</pre>
+      <h6>A</h6><pre>${data.soap_a}</pre>
+      <h6>P</h6><pre>${data.soap_p}</pre>
+    `;
+    // populate studentInfo
+    const student = document.getElementById('studentInfo');
+    student.innerHTML = `<p><strong>Patient:</strong> ${data.patient_identifier || 'N/A'}</p>`;
+  });
+});
+</script>
+{% endblock %}

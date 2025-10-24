@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Record Detail</h1>
+<p>Title: {{ rec.title }}</p>
+<p>Uploaded: {{ rec.created_at }} by {{ rec.created_by }}</p>
+<p>Status: {{ rec.status }}</p>
+{% if rec.audio_file %}
+  <audio controls src="{{ rec.audio_file.url }}"></audio>
+{% endif %}
+<h2>Transcription</h2>
+<pre>{{ rec.transcription_text }}</pre>
+<h2>SOAP</h2>
+<h3>S</h3>
+<pre>{{ rec.soap_s }}</pre>
+<h3>O</h3>
+<pre>{{ rec.soap_o }}</pre>
+<h3>A</h3>
+<pre>{{ rec.soap_a }}</pre>
+<h3>P</h3>
+<pre>{{ rec.soap_p }}</pre>
+<a href="{% url 'records:edit' rec.pk %}">Edit</a>
+{% endblock %}

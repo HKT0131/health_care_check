@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Upload / Record</h1>
+<div class="row">
+  <div class="col-md-6">
+    <h4>Record in browser</h4>
+    <p>
+      <button id="startBtn" class="btn btn-success">Start</button>
+      <button id="stopBtn" class="btn btn-danger" disabled>Stop</button>
+    </p>
+    <audio id="player" controls></audio>
+    <form id="recordForm" method="post" enctype="multipart/form-data" style="display:none">{% csrf_token %}
+      <input type="hidden" name="title" id="id_title">
+      <input type="hidden" name="patient_identifier" id="id_pid">
+      <input type="file" name="audio_file" id="audio_file_input">
+      <button class="btn btn-primary" type="submit">Save Recording</button>
+    </form>
+  </div>
+  <div class="col-md-6">
+    <h4>Or upload existing file</h4>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-primary" type="submit">Upload File</button>
+    </form>
+  </div>
+</div>
+
+<script>
+let mediaRecorder;
+let recordedBlobs;
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+const player = document.getElementById('player');
+const recordForm = document.getElementById('recordForm');
+
+startBtn.addEventListener('click', async () => {
+  recordedBlobs = [];
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  mediaRecorder = new MediaRecorder(stream);
+  mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) recordedBlobs.push(e.data); };
+  mediaRecorder.start();
+  startBtn.disabled = true; stopBtn.disabled = false;
+});
+
+stopBtn.addEventListener('click', () => {
+  mediaRecorder.stop();
+  const blob = new Blob(recordedBlobs, { type: 'audio/webm' });
+  player.src = URL.createObjectURL(blob);
+  // prepare file input
+  const file = new File([blob], 'recording.webm', { type: 'audio/webm' });
+  const dt = new DataTransfer(); dt.items.add(file);
+  const input = document.getElementById('audio_file_input');
+  input.files = dt.files;
+  recordForm.style.display = 'block';
+  startBtn.disabled = false; stopBtn.disabled = true;
+});
+</script>
+
+{% endblock %}
